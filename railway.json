@@ -1,0 +1,25 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "services": {
+    "inventree-server": {
+      "dockerComposeFile": "docker-compose.yml",
+      "dockerComposeService": "inventree-server"
+    },
+    "inventree-worker": {
+      "dockerComposeFile": "docker-compose.yml",
+      "dockerComposeService": "inventree-worker"
+    },
+    "inventree-db": {
+      "dockerComposeFile": "docker-compose.yml",
+      "dockerComposeService": "inventree-db"
+    },
+    "inventree-cache": {
+      "dockerComposeFile": "docker-compose.yml",
+      "dockerComposeService": "inventree-cache"
+    },
+    "inventree-minio": {
+      "dockerComposeFile": "docker-compose.yml",
+      "dockerComposeService": "inventree-minio"
+    }
+  }
+}

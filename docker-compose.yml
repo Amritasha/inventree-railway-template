@@ -1,0 +1,79 @@
+version: "3.9"
+
+services:
+  inventree-db:
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${INVENTREE_DB_NAME:-inventree}
+      POSTGRES_USER: ${INVENTREE_DB_USER:-inventree}
+      POSTGRES_PASSWORD: ${INVENTREE_DB_PASSWORD}
+    volumes:
+      - inventree-db:/var/lib/postgresql/data
+
+  inventree-cache:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  inventree-minio:
+    image: minio/minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-inventree}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - inventree-media:/data
+
+  inventree-server:
+    image: inventree/inventree:stable
+    restart: unless-stopped
+    depends_on:
+      - inventree-db
+      - inventree-cache
+      - inventree-minio
+    environment:
+      INVENTREE_DB_ENGINE: postgresql
+      INVENTREE_DB_NAME: ${INVENTREE_DB_NAME:-inventree}
+      INVENTREE_DB_USER: ${INVENTREE_DB_USER:-inventree}
+      INVENTREE_DB_PASSWORD: ${INVENTREE_DB_PASSWORD}
+      INVENTREE_DB_HOST: inventree-db
+      INVENTREE_DB_PORT: 5432
+      INVENTREE_CACHE_HOST: inventree-cache
+      INVENTREE_CACHE_PORT: 6379
+      INVENTREE_MEDIA_URL: ${INVENTREE_MEDIA_URL}
+      INVENTREE_MEDIA_ROOT: /home/inventree/data/media
+      INVENTREE_STATIC_ROOT: /home/inventree/data/static
+      INVENTREE_SECRET_KEY: ${INVENTREE_SECRET_KEY}
+      INVENTREE_ADMIN_USER: ${INVENTREE_ADMIN_USER:-admin}
+      INVENTREE_ADMIN_PASSWORD: ${INVENTREE_ADMIN_PASSWORD}
+      INVENTREE_ADMIN_EMAIL: ${INVENTREE_ADMIN_EMAIL}
+      INVENTREE_SITE_URL: ${RAILWAY_PUBLIC_DOMAIN:-http://localhost:8000}
+    ports:
+      - "${PORT:-8000}:8000"
+    volumes:
+      - inventree-data:/home/inventree/data
+
+  inventree-worker:
+    image: inventree/inventree:stable
+    restart: unless-stopped
+    command: invoke worker
+    depends_on:
+      - inventree-server
+    environment:
+      INVENTREE_DB_ENGINE: postgresql
+      INVENTREE_DB_NAME: ${INVENTREE_DB_NAME:-inventree}
+      INVENTREE_DB_USER: ${INVENTREE_DB_USER:-inventree}
+      INVENTREE_DB_PASSWORD: ${INVENTREE_DB_PASSWORD}
+      INVENTREE_DB_HOST: inventree-db
+      INVENTREE_DB_PORT: 5432
+      INVENTREE_CACHE_HOST: inventree-cache
+      INVENTREE_CACHE_PORT: 6379
+      INVENTREE_SECRET_KEY: ${INVENTREE_SECRET_KEY}
+    volumes:
+      - inventree-data:/home/inventree/data
+
+volumes:
+  inventree-db:
+  inventree-data:
+  inventree-media:
